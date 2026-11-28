@@ -1,0 +1,21 @@
+/* Additions to the approved stylesheet (app.css is generated from demo.html; do not edit it). */
+[hidden]{display:none !important} /* app.css sets display on .app, which would otherwise override the hidden attribute */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg)}
+.login-card{width:100%;max-width:380px}
+.login-card .logo{max-width:160px;display:block;margin:0 auto 18px}
+.f .err{display:block;color:var(--crit);font-size:12px;margin-top:4px}
+.muted-sm{color:var(--muted);font-size:12px}
+.alert-crit{border-left:3px solid var(--crit);margin-bottom:14px}
+.alert-crit b{color:var(--crit)}
+.lead .od{color:var(--crit);font-weight:600}
+.lead .dt{color:var(--warn);font-weight:600}
+.kan .col h4 .count{color:var(--muted);margin-left:6px}
+.loading{padding:40px 0;color:var(--muted)}
+.rl-bottom{display:flex;flex-direction:column;gap:8px}
+.rl-user{display:flex;flex-direction:column;font-size:12px;line-height:1.3;padding:0 6px}
+.rl-user small{color:var(--muted);text-transform:capitalize}
+#igtop .tp-logo{height:30px}
+.error-box{border-left:3px solid var(--crit)}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.td-quick a{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:inherit}
+.td-hall,.td-ev{text-decoration:none;color:inherit}

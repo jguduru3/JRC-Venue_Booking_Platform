@@ -1,0 +1,5 @@
+target/
+.git/
+deploy/terraform/.terraform/
+frontend/
+*.md

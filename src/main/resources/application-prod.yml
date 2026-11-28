@@ -1,0 +1,10 @@
+# Cloud Run. DB_URL points at Cloud SQL (private IP or the Cloud SQL socket factory URL).
+app:
+  seed-demo: false
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}

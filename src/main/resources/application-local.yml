@@ -1,0 +1,6 @@
+# Local development: run `docker compose up -d db`, then `./mvnw spring-boot:run -Dspring-boot.run.profiles=local`
+app:
+  seed-demo: true
+logging:
+  level:
+    in.truerenewables.venueops: DEBUG

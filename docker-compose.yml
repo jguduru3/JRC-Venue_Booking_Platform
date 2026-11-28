@@ -1,0 +1,38 @@
+# Local stack: PostgreSQL 16 with the two roles the app expects (owner for Flyway, restricted app_user at runtime).
+#   docker compose up -d db
+#   mvn spring-boot:run -Dspring-boot.run.profiles=local
+# or run everything in containers:
+#   docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: venueops
+      POSTGRES_USER: venueops
+      POSTGRES_PASSWORD: venueops
+    ports: ["5432:5432"]
+    volumes:
+      - ./deploy/local/init-roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U venueops -d venueops"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    profiles: ["full"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://db:5432/venueops
+      DB_OWNER_USER: venueops
+      DB_OWNER_PASSWORD: venueops
+      DB_APP_USER: app_user
+      DB_APP_PASSWORD: app_password
+    ports: ["8080:8080"]
+
+volumes:
+  pgdata:

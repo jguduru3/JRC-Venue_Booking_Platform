@@ -1,0 +1,10 @@
+app:
+  seed-demo: false
+  security:
+    dev-jwt-secret: test-secret-test-secret-test-secret-123456
+  jobs:
+    token: test-jobs-token
+logging:
+  level:
+    root: WARN
+    in.truerenewables.venueops: INFO

@@ -1,0 +1,73 @@
+spring:
+  application:
+    name: venueops
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+        format_sql: false
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/venueops}
+    username: ${DB_APP_USER:app_user}
+    password: ${DB_APP_PASSWORD:app_password}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+  flyway:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/venueops}
+    user: ${DB_OWNER_USER:venueops}
+    password: ${DB_OWNER_PASSWORD:venueops}
+    placeholders:
+      appuser: ${DB_APP_USER:app_user}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${JWT_ISSUER_URI:}
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  # Venue's home state for GST (Telangana = 36). Overridable per tenant.
+  default-state-code: "36"
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8080}
+  security:
+    # Production: Google Identity Platform. Tokens must carry custom claims tenant_id and roles.
+    audience: ${JWT_AUDIENCE:}
+    # Only used when the "local" profile is active (dev token issuer + HS256 decoder).
+    dev-jwt-secret: ${DEV_JWT_SECRET:change-me-local-dev-secret-at-least-32-bytes!!}
+  jobs:
+    # Shared secret for Cloud Scheduler -> /internal/jobs/** (in addition to Cloud Run IAM / OIDC).
+    token: ${JOBS_TOKEN:local-jobs-token}
+
+logging:
+  level:
+    root: INFO
+    in.truerenewables.venueops: INFO

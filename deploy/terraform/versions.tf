@@ -1,0 +1,20 @@
+terraform {
+  required_version = ">= 1.6"
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = "~> 6.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
+  }
+  # Recommended: remote state in a GCS bucket you create once per organisation.
+  # backend "gcs" { bucket = "truerenewables-tfstate"; prefix = "venueops/prod" }
+}
+
+provider "google" {
+  project = var.project_id
+  region  = var.region
+}

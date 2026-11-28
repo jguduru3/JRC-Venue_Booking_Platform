@@ -1,0 +1,12 @@
+{
+  "name": "venueops-web",
+  "private": true,
+  "type": "module",
+  "description": "VenueOps staff web app (no build step, no runtime dependencies).",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dev": "node dev-server.mjs",
+    "extract-brand": "node scripts/extract-brand.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
