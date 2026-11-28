@@ -26,15 +26,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Docker available for Testcontainers
+        run: docker version --format 'Docker server {{.Server.Version}} (API {{.Server.APIVersion}})'
       # Integration tests start a real PostgreSQL 16 with Testcontainers (Docker is available on the runner).
       - name: mvn verify
         run: mvn -B -ntp verify
+      # Failures become annotations and a job summary, readable without opening the raw log.
+      - name: Report test failures
+        if: failure()
+        shell: python
+        run: |
+          import glob, os, xml.etree.ElementTree as ET
+          rows = []
+          for f in glob.glob('target/surefire-reports/TEST-*.xml'):
+              for tc in ET.parse(f).getroot().iter('testcase'):
+                  for kind in ('failure', 'error'):
+                      e = tc.find(kind)
+                      if e is not None:
+                          text = (e.text or '').strip()
+                          msg = (e.get('message') or (text.splitlines()[0] if text else kind))[:300]
+                          name = f"{tc.get('classname', '').split('.')[-1]}.{tc.get('name')}"
+                          rows.append((name, msg.replace('\n', ' ')))
+          if not rows:
+              print('::error title=Build failed before tests reported::See the mvn verify step (compilation, Docker or startup failure).')
+          for name, msg in rows[:30]:
+              print(f'::error title={name}::{msg}')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as s:
+              s.write(f'### {len(rows)} failing test(s)\n\n| Test | Message |\n|---|---|\n')
+              s.writelines(f'| `{n}` | {m.replace("|", "/")} |\n' for n, m in rows)
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -51,7 +76,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -68,7 +93,7 @@ jobs:
     timeout-minutes: 20
     needs: [backend, frontend]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
@@ -92,7 +117,7 @@ jobs:
       REGION: ${{ vars.GCP_REGION || 'asia-south1' }}
       IMAGE: ${{ vars.GCP_REGION || 'asia-south1' }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/venueops/api:${{ github.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}

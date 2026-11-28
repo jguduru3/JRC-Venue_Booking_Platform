@@ -17,6 +17,8 @@
   <properties>
     <java.version>21</java.version>
     <springdoc.version>2.6.0</springdoc.version>
+    <!-- Boot 3.3.5 pins 1.20.3, which cannot talk to Docker Engine 29 (minimum API 1.44) on current CI runners. -->
+    <testcontainers.version>1.21.4</testcontainers.version>
   </properties>
 
   <dependencies>
