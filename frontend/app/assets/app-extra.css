@@ -19,3 +19,5 @@
 a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .td-quick a{display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:inherit}
 .td-hall,.td-ev{text-decoration:none;color:inherit}
+/* Printing an invoice: only the document. */
+@media print{#igrail,#igtop,#igtabs,.no-print,.toast,.modal-bg{display:none !important}.app{padding:0 !important;margin:0 !important}.invoice{box-shadow:none;border:0}body{background:#fff !important}body::before,body::after{display:none !important}}

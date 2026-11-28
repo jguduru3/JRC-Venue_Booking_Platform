@@ -1,4 +1,4 @@
 project_id           = "venueops-prod"
 region               = "asia-south1"
 env                  = "prod"
-cors_allowed_origins = "https://app.truerenewables.in"
+cors_allowed_origins = "https://app.example.com"

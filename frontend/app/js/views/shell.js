@@ -9,6 +9,7 @@ export const ROUTES = [
   { route: 'today', label: 'Today', icon: 'today', roles: [...SALES, 'ACCOUNTS'] },
   { route: 'enquiries', label: 'Enquiries', icon: 'users', roles: SALES },
   { route: 'leads', label: 'Lead follow-up', short: 'Follow-ups', icon: 'phone', roles: SALES },
+  { route: 'payments', label: 'Payments', icon: 'inr', roles: ['OWNER', 'MANAGER', 'ACCOUNTS'] },
 ];
 
 export function navFor(roles) {

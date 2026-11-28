@@ -70,4 +70,4 @@ app:
 logging:
   level:
     root: INFO
-    in.truerenewables.venueops: INFO
+    in.betteranalytics.venueops: INFO

@@ -3,4 +3,4 @@ app:
   seed-demo: true
 logging:
   level:
-    in.truerenewables.venueops: DEBUG
+    in.betteranalytics.venueops: DEBUG

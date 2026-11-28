@@ -110,3 +110,9 @@ test('booking sheet shows reference, space, money and instalment states', () => 
     assert.ok(html.includes(s), `missing ${s}`);
   }
 });
+
+test('booking sheet offers payment and invoice only to finance roles', () => {
+  assert.match(renderBookingSheet(sheet, halls, { finance: true }), /data-pay="b1"[\s\S]*data-invoice="b1"/);
+  assert.doesNotMatch(renderBookingSheet(sheet, halls, { finance: false }), /data-pay=|data-invoice=/);
+  assert.doesNotMatch(renderBookingSheet({ ...sheet, booking: { ...sheet.booking, status: 'CANCELLED' } }, halls, { finance: true }), /data-pay=/);
+});

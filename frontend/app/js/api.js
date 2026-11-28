@@ -76,6 +76,13 @@ export class VenueOps {
   availability(date) { return this.get(`/api/halls/availability?date=${q(date)}`); }
   bookingSheet(id) { return this.get(`/api/bookings/${q(id)}`); }
   estimate(b) { return this.post('/api/bookings/estimate', b); }
+
+  // Payments & invoices (finance roles)
+  outstanding() { return this.get('/api/payments/outstanding'); }
+  payments(from, to) { return this.get(`/api/payments?from=${q(from)}&to=${q(to)}`); }
+  recordPayment(bookingId, p) { return this.post(`/api/bookings/${q(bookingId)}/payments`, p); }
+  issueInvoice(bookingId) { return this.post(`/api/bookings/${q(bookingId)}/invoice`); }
+  invoice(id) { return this.get(`/api/invoices/${q(id)}`); }
   confirmBooking(b) { return this.post('/api/bookings', b); }
   upcoming() { return this.get('/api/bookings/upcoming'); }
 }

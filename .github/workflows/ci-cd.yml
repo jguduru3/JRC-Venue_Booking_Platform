@@ -1,0 +1,112 @@
+# CI on every push and pull request; CD to Cloud Run from main once GCP is configured.
+#
+# CD is skipped until these repository settings exist (Settings -> Secrets and variables -> Actions):
+#   Variables: GCP_PROJECT_ID, GCP_REGION (e.g. asia-south1)
+#   Secrets:   GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT
+# Authentication uses Workload Identity Federation: no long-lived cloud keys are stored in GitHub.
+# See deploy/README-GCP.md, step 4.
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend tests (unit + integration, PostgreSQL 16)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Integration tests start a real PostgreSQL 16 with Testcontainers (Docker is available on the runner).
+      - name: mvn verify
+        run: mvn -B -ntp verify
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: target/surefire-reports/
+          retention-days: 7
+
+  frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # No dependencies to install: the web app and its tests use only the Node standard library.
+      - run: npm test
+      - name: Brand assets are in sync with the approved design
+        run: |
+          npm run extract-brand
+          git diff --exit-code -- app/assets/ || (echo "::error::Run 'npm run extract-brand' and commit app/assets" && exit 1)
+
+  image:
+    name: Container image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: venueops-api:ci-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to Cloud Run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [image]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    environment: production   # add required reviewers on this environment for a manual approval gate
+    permissions:
+      contents: read
+      id-token: write          # for Workload Identity Federation
+    env:
+      REGION: ${{ vars.GCP_REGION || 'asia-south1' }}
+      IMAGE: ${{ vars.GCP_REGION || 'asia-south1' }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/venueops/api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build and push image
+        run: |
+          gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+      - name: Deploy
+        run: gcloud run deploy venueops-api --image "$IMAGE" --region "$REGION" --quiet
+      - name: Smoke test
+        run: |
+          URL=$(gcloud run services describe venueops-api --region "$REGION" --format 'value(status.url)')
+          TOKEN=$(gcloud auth print-identity-token --audiences "$URL" 2>/dev/null || true)
+          curl -fsS ${TOKEN:+-H "Authorization: Bearer $TOKEN"} "$URL/actuator/health/readiness"

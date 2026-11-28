@@ -8,7 +8,7 @@
     <version>3.3.5</version>
     <relativePath/>
   </parent>
-  <groupId>in.truerenewables</groupId>
+  <groupId>in.betteranalytics</groupId>
   <artifactId>venueops</artifactId>
   <version>1.0.0-SNAPSHOT</version>
   <name>VenueOps</name>

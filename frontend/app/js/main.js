@@ -2,7 +2,8 @@
 import { VenueOps, ApiError } from './api.js';
 import { Session } from './auth.js';
 import { esc } from './format.js';
-import { navFor, renderRail, renderTop, renderTabs } from './views/shell.js';
+import { navFor, renderRail, renderTop, renderTabs, ROUTES } from './views/shell.js';
+import { renderPaymentsPage, renderPaymentForm, renderInvoice, validatePayment, toPaymentRequest } from './views/payments.js';
 import { renderLogin } from './views/login.js';
 import { renderToday } from './views/today.js';
 import { draftFromEnquiry, validateBooking, toBookingRequest, renderBookingForm, renderBookingSheet, canConfirm } from './views/booking.js';
@@ -88,7 +89,7 @@ async function route() {
   const [name, arg, arg2] = location.hash.replace(/^#/, '').split('/');
   renderChrome(name);
   closeModal();
-  if (['today', 'enquiries', 'leads'].includes(name) && !navFor(session.user().roles).some(n => n.route === name)) { main().innerHTML = '<div class="card"><b>Not available for your role.</b></div>'; return; }
+  if (ROUTES.some(r => r.route === name) && !navFor(session.user().roles).some(n => n.route === name)) { main().innerHTML = '<div class="card"><b>Not available for your role.</b></div>'; return; }
   try {
     if (name === 'today') return await showToday();
     if (name === 'enquiries' && arg === 'new') return showNewEnquiry();
@@ -96,6 +97,8 @@ async function route() {
     if (name === 'leads') return await showLeads();
     if (name === 'bookings' && arg === 'new' && arg2) return await showConfirmBooking(arg2);
     if (name === 'bookings' && arg) return await showBookingSheet(arg);
+    if (name === 'payments') return await showPayments();
+    if (name === 'invoices' && arg) return await showInvoice(arg);
     main().innerHTML = `<div class="card"><b>This screen is not connected yet.</b><p class="sub">It is next in the build order. <a href="#today">Back to Today</a></p></div>`;
   } catch (e) {
     errorPage(failure(e) || 'Please try again.');
@@ -191,7 +194,10 @@ async function run(promise, okMsg) {
 async function showBookingSheet(id) {
   loading();
   const [sheet, halls] = await Promise.all([api.bookingSheet(id), api.halls()]);
-  main().innerHTML = renderBookingSheet(sheet, halls);
+  main().innerHTML = renderBookingSheet(sheet, halls, { finance: isFinance() });
+  const due = { bookingId: sheet.booking.id, customerName: sheet.booking.customerName, reference: sheet.booking.reference,
+    balance: sheet.dues.balance, nextDue: sheet.dues.nextDue };
+  wireFinanceActions(() => due);
 }
 
 async function showConfirmBooking(enquiryId) {
@@ -256,6 +262,72 @@ async function confirmBooking(bk) {
     failure(e);
     refreshEstimate(bk); // e.g. someone else just took the date: show the clash
   }
+}
+
+// ---------- payments & invoices ----------
+const isFinance = () => session.hasAnyRole('OWNER', 'MANAGER', 'ACCOUNTS');
+
+async function showPayments() {
+  loading();
+  state.today = state.today || await api.today();
+  const today = state.today.date;
+  const [out, month] = await Promise.all([api.outstanding(), api.payments(today.slice(0, 8) + '01', today)]);
+  main().innerHTML = renderPaymentsPage(out, month);
+  wireFinanceActions(id => out.rows.find(r => r.bookingId === id));
+}
+
+/** Buttons with data-pay / data-invoice on the current page. `dueFor(bookingId)` returns the row to pay against. */
+function wireFinanceActions(dueFor) {
+  main().querySelectorAll('[data-pay]').forEach(b => { b.onclick = () => openPayment(dueFor(b.dataset.pay)); });
+  main().querySelectorAll('[data-invoice]').forEach(b => { b.onclick = () => openInvoice(b.dataset.invoice); });
+}
+
+function openPayment(due, values = {}, errors = {}) {
+  modal(renderPaymentForm(due, values, errors));
+  $('#pay-cancel').onclick = closeModal;
+  $('#pay-form').onsubmit = async ev => {
+    ev.preventDefault();
+    const f = Object.fromEntries(new FormData(ev.target));
+    const errs = validatePayment(f, due.balance);
+    if (Object.keys(errs).length) return openPayment(due, f, errs);
+    ev.target.querySelector('button[type=submit]').disabled = true;
+    try {
+      const p = await api.recordPayment(due.bookingId, toPaymentRequest(f));
+      closeModal();
+      state.today = null;
+      toast(`Payment saved · receipt ${p.receiptNo}`);
+      route();
+    } catch (e) {
+      openPayment(due, f, { amount: e instanceof ApiError ? e.message : 'Could not save. Try again.' });
+    }
+  };
+}
+
+/** Opens the booking's tax invoice; issuing a new one (a permanent GST number) needs an explicit confirmation. */
+async function openInvoice(bookingId) {
+  try {
+    const existing = (await api.get('/api/invoices')).find(i => i.bookingId === bookingId);
+    if (existing) { location.hash = `#invoices/${existing.id}`; return; }
+    modal(`<h1 style="font-size:20px">Issue tax invoice?</h1>
+      <p class="sub">This assigns the next GST invoice number for this financial year. Invoice numbers cannot be reused or deleted.</p>
+      <div style="display:flex;gap:8px"><button class="btn" id="inv-issue">Issue invoice</button><button class="btn ghost" id="inv-cancel">Cancel</button></div>`);
+    $('#inv-cancel').onclick = closeModal;
+    $('#inv-issue').onclick = async () => {
+      $('#inv-issue').disabled = true;
+      try {
+        const inv = await api.issueInvoice(bookingId);
+        closeModal();
+        toast(`Invoice ${inv.number} issued`);
+        location.hash = `#invoices/${inv.id}`;
+      } catch (e) { closeModal(); failure(e); }
+    };
+  } catch (e) { failure(e); }
+}
+
+async function showInvoice(id) {
+  loading();
+  main().innerHTML = renderInvoice(await api.invoice(id));
+  $('#inv-print').onclick = () => window.print();
 }
 
 // ---------- boot ----------

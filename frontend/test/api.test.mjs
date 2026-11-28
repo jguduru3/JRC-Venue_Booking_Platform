@@ -71,6 +71,20 @@ test('booking estimate and confirmation endpoints', async () => {
   assert.deepEqual(f.calls.map(c => `${c.init.method} ${c.url}`), ['POST /api/bookings/estimate', 'POST /api/bookings']);
 });
 
+test('payment and invoice endpoints', async () => {
+  const f = fakeFetch(Array.from({ length: 5 }, () => ({ status: 200, body: {} })));
+  const api = new VenueOps('', () => 'tok', { fetch: f });
+  await api.outstanding();
+  await api.payments('2026-11-01', '2026-11-28');
+  await api.recordPayment('b1', { amount: 100, mode: 'CASH', reference: null });
+  await api.issueInvoice('b1');
+  await api.invoice('i1');
+  assert.deepEqual(f.calls.map(c => `${c.init.method} ${c.url}`), [
+    'GET /api/payments/outstanding', 'GET /api/payments?from=2026-11-01&to=2026-11-28', 'POST /api/bookings/b1/payments',
+    'POST /api/bookings/b1/invoice', 'GET /api/invoices/i1']);
+  assert.equal(f.calls[2].init.body, JSON.stringify({ amount: 100, mode: 'CASH', reference: null }));
+});
+
 test('dev sign-in posts the venue and role and returns the token', async () => {
   const f = fakeFetch([{ status: 200, body: { token: 'abc' } }]);
   const api = new VenueOps('', () => null, { fetch: f });

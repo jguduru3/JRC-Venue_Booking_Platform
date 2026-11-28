@@ -122,15 +122,18 @@ export function renderBookingForm(e, halls, d, est, errors = {}) {
     </div></form>`;
 }
 
-export function renderBookingSheet(sheet, halls) {
+export function renderBookingSheet(sheet, halls, { finance = false } = {}) {
   const b = sheet.booking;
   const hallName = halls.find(h => h.id === b.hallId)?.name || 'Hall';
   const space = `${esc(hallName)}${b.sectionCode ? ` · Section ${esc(b.sectionCode)}` : ''}`;
   const extra = [b.setupDays ? plural(b.setupDays, 'setup day') : '', b.teardownDays ? plural(b.teardownDays, 'teardown day') : ''].filter(Boolean).join(' · ');
   const row = (l, v) => `<tr><td class="muted-sm" style="width:40%">${l}</td><td><b>${v}</b></td></tr>`;
   const statusChip = `<span class="chip ${b.status === 'CANCELLED' ? 'crit' : b.status === 'COMPLETED' ? '' : 'good'}">${STATUS[b.status] || esc(b.status)}</span>`;
+  const actions = finance && b.status !== 'CANCELLED'
+    ? `<div class="toolbar">${+sheet.dues.balance > 0 ? `<button class="btn" data-pay="${esc(b.id)}">Record payment</button>` : ''}
+        <button class="btn ghost" data-invoice="${esc(b.id)}">Tax invoice</button></div>` : '';
   return `<div class="eyebrow">Booking sheet · ${esc(b.reference)}</div><h1>${esc(b.customerName)}</h1>
-    <p class="sub">${esc(b.eventType)} · ${esc(b.customerPhone)} · ${statusChip}</p>
+    <p class="sub">${esc(b.eventType)} · ${esc(b.customerPhone)} · ${statusChip}</p>${actions}
     <div class="grid g2" style="gap:16px;align-items:start">
       <div class="card"><h2>Schedule &amp; space</h2><table>
         ${row('Space', space)}${row('Dates', `${shortDate(b.startDate)}${b.endDate !== b.startDate ? ` – ${shortDate(b.endDate)}` : ''} · ${plural(b.days, 'day')}`)}

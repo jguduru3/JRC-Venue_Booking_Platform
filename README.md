@@ -2,17 +2,17 @@
 
 Backend for the JRC Conventions operations platform, built so the same deployment can serve hundreds of venues.
 Java 21 · Spring Boot 3.3 · PostgreSQL 16 · Flyway · Spring Security (JWT) · Google Cloud Run + Cloud SQL.
+Java package: `in.betteranalytics.venueops`. CI/CD: GitHub Actions (`.github/workflows/ci-cd.yml`).
 
-> **Status:** the code is complete. It was written and statically checked in an environment where Maven Central was
-> blocked, so it has **not yet been compiled or run**. Do the first build and the test run on your machine
-> (steps below). Expect a handful of small compile fixes; see "First build" for what to look for.
+> **Status:** builds and runs. The full suite (unit + integration against PostgreSQL 16, plus the web app's tests)
+> passes locally and in CI on every push. See `docs/GAP_ANALYSIS.md` for what the approved UI still needs.
 
 ## Modules
 
 | # | Module | API base | Notes |
 |---|--------|----------|-------|
 | 1 | Onboarding & plans | `/api/public/signup`, `/api/public/plans` | Self-serve 14-day trial; plan limits on halls and users |
-| 2 | Platform console | `/api/platform/**` | Truerenewables staff: all venues, usage, plan, suspend, impersonate (`X-Tenant-ID`) |
+| 2 | Platform console | `/api/platform/**` | Better Analytics staff: all venues, usage, plan, suspend, impersonate (`X-Tenant-ID`) |
 | 3 | Users & roles | `/api/users` | OWNER, MANAGER, COORDINATOR, ACCOUNTS, MAINTENANCE, VALET, KITCHEN, CUSTOMER |
 | 4 | Halls & calendar | `/api/halls`, `/api/halls/availability` | Splittable halls (sections), slot booking, date blocks |
 | 5 | Enquiries & follow-ups | `/api/enquiries` | Pipeline, auto-assignment, call logs, overdue follow-ups, signed webhooks for AI voice / WhatsApp |
@@ -107,14 +107,15 @@ See [`deploy/README-GCP.md`](deploy/README-GCP.md) and the enterprise checklist 
 `frontend/app/` is the staff web app: plain ES modules, no build step and no runtime dependencies, styled with the
 approved design extracted from `frontend/demo.html` (`npm run extract-brand` regenerates `app/assets/app.css` and
 `brand.js`). Connected so far: sign-in, **Today**, **Enquiries** (list, search, filter, create, detail) and
-**Lead follow-up** (advance, log call, mark lost), **confirm booking** from an interested lead (server
+**Lead follow-up** (advance, log call, mark lost), **Payments & invoices** (dues, record payment with
+reference, GST tax invoice), **confirm booking** from an interested lead (server
 estimate with price, schedule and clashes) and the **booking sheet**. Other screens show "not connected yet" until they are wired.
 `frontend/demo.html` stays as the design reference only; it runs on in-memory sample data. `frontend/api.js` is the
 old client, superseded by `frontend/app/js/api.js`.
 
 ```bash
 cd frontend
-npm test                 # node --test, 58 tests (views, API client, session)
+npm test                 # node --test, 69 tests (views, API client, session)
 npm run dev              # http://127.0.0.1:5180, proxies /api to http://localhost:8090
 ```
 

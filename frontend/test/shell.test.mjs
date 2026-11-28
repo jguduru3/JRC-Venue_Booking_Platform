@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { navFor, renderRail, renderTop, renderTabs } from '../app/js/views/shell.js';
 
 test('navigation lists only the screens the role may open', () => {
-  assert.deepEqual(navFor(['OWNER']).map(n => n.route), ['today', 'enquiries', 'leads']);
-  assert.deepEqual(navFor(['ACCOUNTS']).map(n => n.route), ['today']);
+  assert.deepEqual(navFor(['OWNER']).map(n => n.route), ['today', 'enquiries', 'leads', 'payments']);
+  assert.deepEqual(navFor(['ACCOUNTS']).map(n => n.route), ['today', 'payments']);
+  assert.deepEqual(navFor(['COORDINATOR']).map(n => n.route), ['today', 'enquiries', 'leads']);
   assert.deepEqual(navFor(['KITCHEN']).map(n => n.route), []);
 });
 
@@ -27,7 +28,7 @@ test('phone top bar shows the screen title; tab bar repeats the routes', () => {
   assert.match(renderTop('today'), /class="tp-logo"/);
   const tabs = renderTabs(navFor(['OWNER']), 'today');
   assert.match(tabs, /href="#today" class="on"/);
-  assert.equal((tabs.match(/<a /g) || []).length, 3);
+  assert.equal((tabs.match(/<a /g) || []).length, 4);
 });
 
 test('no demo-only social features in the shell', () => {

@@ -11,7 +11,7 @@ terraform {
     }
   }
   # Recommended: remote state in a GCS bucket you create once per organisation.
-  # backend "gcs" { bucket = "truerenewables-tfstate"; prefix = "venueops/prod" }
+  # backend "gcs" { bucket = "betteranalytics-tfstate"; prefix = "venueops/prod" }
 }
 
 provider "google" {
